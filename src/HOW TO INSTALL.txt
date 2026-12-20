@@ -1,4 +1,4 @@
-PRICE FINDER v1.0.5 — Firefox and Chrome
+PRICE FINDER v1.0.6 — Firefox and Chrome
 ========================================
 
 FIREFOX (from addons.mozilla.org)
@@ -31,6 +31,7 @@ USING IT
 - Filter by New / Open box / Refurb / Used / For parts, Auctions vs Buy now, a single site, and min/max price.
 - "Exact words" keeps only listings whose title has every word you typed.
   "Hide accessories" removes batteries, cases, straps and similar items.
+- Settings > Look switches between Glass and Clean (Clean UI Kit, with Light / System / Dark).
 - ✕ on a card hides that listing for this search.
 - Highlight text on any web page, right-click, then "Find best price for ...".
 - Or type  pf sony a7 iii  in the address bar, press Space or Tab after "pf", then Enter.

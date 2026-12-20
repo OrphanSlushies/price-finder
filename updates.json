@@ -11,6 +11,11 @@
           "version": "1.0.5",
           "update_link": "https://raw.githubusercontent.com/OrphanSlushies/price-finder/main/releases/price-finder-1.0.5.xpi",
           "update_hash": "sha256:da94fe0aa052a849439a928a7b3a0eec5e02e5287a211de7baa61f50a936bae6"
+        },
+        {
+          "version": "1.0.6",
+          "update_link": "https://raw.githubusercontent.com/OrphanSlushies/price-finder/main/releases/price-finder-1.0.6.xpi",
+          "update_hash": "sha256:384c083e49995cb9cd2f80e1c1742d263143af0d9768e9ba7ea162a2aefb1d1b"
         }
       ]
     }

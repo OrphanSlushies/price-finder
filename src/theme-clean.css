@@ -1,0 +1,107 @@
+/* Price Finder — Clean UI Kit v1.0.0 look. Only applies with <html data-ui="clean">.
+ * Colours and sizes come from the kit's tokens.json / web/clean-ui.css. */
+html[data-ui="clean"] {
+  --bg1: #F6F6F7; --bg2: #EAEAED;
+  --text: #1D1D1F; --muted: #6E6E73;
+  --accent: #007AFF; --accent-2: #007AFF;
+  --good: #28B44B; --warn: #E68C00; --bad: #E6322D;
+  --card: #FFFFFF96; --card-edge: #00000016; --solid: #FFFFFF;
+  --line: #0000001A; --hover: #0000000E;
+  --btn: #FFFFFF; --btn-edge: #00000028; --btn-hover: #F8F8F9; --btn-press: #E8E8EB;
+  --seg-track: #00000012; --seg-on: #FFFFFF; --track: #00000016;
+  --field: #FFFFFF; --field-edge: #00000028; --chips: #0000000C;
+  --purple: #AF52DE;
+  --stroke: var(--card-edge); --stroke-2: var(--btn-edge);
+  --radius: 10px; --r-ctrl: 6px;
+  --blur: none;
+  color-scheme: light;
+}
+html[data-ui="clean"][data-mode="dark"] {
+  --bg1: #26262A; --bg2: #1C1C1F;
+  --text: #ECECEE; --muted: #98989E;
+  --accent: #0A84FF; --accent-2: #0A84FF;
+  --good: #30D158; --warn: #FF9F0A; --bad: #FF453A;
+  --card: #FFFFFF10; --card-edge: #FFFFFF18; --solid: #2C2C30;
+  --line: #FFFFFF1E; --hover: #FFFFFF1A;
+  --btn: #56565C; --btn-edge: #FFFFFF28; --btn-hover: #626268; --btn-press: #707076;
+  --seg-track: #FFFFFF16; --seg-on: #626268; --track: #FFFFFF22;
+  --field: #1E1E21; --field-edge: #FFFFFF26; --chips: #FFFFFF10;
+  --purple: #BF5AF2;
+  color-scheme: dark;
+}
+
+html[data-ui="clean"] body {
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", Roboto, Inter, sans-serif;
+  background: linear-gradient(var(--bg1), var(--bg2)) fixed;
+}
+html[data-ui="clean"] .bg { display: none; }
+html[data-ui="clean"] code { background: var(--chips); }
+
+/* flat cards instead of glass */
+html[data-ui="clean"] .glass {
+  background: var(--card); border: 1px solid var(--card-edge); border-radius: var(--radius);
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 1px 4px rgb(0 0 0 / .09);
+}
+html[data-ui="clean"] .top, html[data-ui="clean"] .toolbar, html[data-ui="clean"] .drawer { background: var(--solid); }
+html[data-ui="clean"] .drawer { box-shadow: 0 10px 40px rgb(0 0 0 / .25); }
+html[data-ui="clean"] .brand img { border-radius: 6px; }
+
+/* fields */
+html[data-ui="clean"] input, html[data-ui="clean"] select {
+  background: var(--field); color: var(--text); border: 1px solid var(--field-edge); border-radius: var(--r-ctrl); padding: 6px 9px;
+}
+html[data-ui="clean"] input:focus, html[data-ui="clean"] select:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--accent) 43%, transparent);
+}
+html[data-ui="clean"] select option { background: var(--field); color: var(--text); }
+
+/* macOS-style buttons */
+html[data-ui="clean"] .btn {
+  background: var(--btn); border: 1px solid var(--btn-edge); color: var(--text); border-radius: var(--r-ctrl);
+  padding: 6px 14px; font-weight: 500; box-shadow: 0 .8px 0 rgb(0 0 0 / .12); transition: background .1s;
+}
+html[data-ui="clean"] .btn:hover { background: var(--btn-hover); border-color: var(--btn-edge); }
+html[data-ui="clean"] .btn:active { background: var(--btn-press); }
+html[data-ui="clean"] .btn.primary { background: var(--accent); color: #fff; border-color: rgb(0 0 0 / .12); }
+html[data-ui="clean"] .btn.primary:active { filter: brightness(.85); }
+html[data-ui="clean"] .btn.icon { padding: 6px 10px; }
+html[data-ui="clean"] .btn.danger:hover { color: var(--bad); border-color: var(--bad); }
+html[data-ui="clean"] .btn.on { color: var(--warn); border-color: var(--warn); }
+html[data-ui="clean"] .pill { background: var(--accent); color: #fff; }
+
+/* pills, chips, segmented controls, switches */
+html[data-ui="clean"] .recent button, html[data-ui="clean"] .st { background: var(--chips); border: 1px solid var(--line); color: var(--muted); }
+html[data-ui="clean"] .recent button:hover { color: var(--text); }
+html[data-ui="clean"] .st { color: var(--text); }
+html[data-ui="clean"] .chip { background: var(--chips); border: 1px solid var(--line); color: var(--muted); }
+html[data-ui="clean"] .chip.on { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); color: var(--text); }
+html[data-ui="clean"] .seg { background: var(--seg-track); border: 0; border-radius: calc(var(--r-ctrl) + 1px); padding: 2px; overflow: visible; }
+html[data-ui="clean"] .seg button { color: var(--text); border-radius: calc(var(--r-ctrl) - 1px); padding: 5px 11px; }
+html[data-ui="clean"] .seg button.on { background: var(--seg-on); font-weight: 600; box-shadow: 0 .8px 1.5px rgb(0 0 0 / .2); }
+html[data-ui="clean"] .tog { color: var(--muted); }
+html[data-ui="clean"] .tog span { background: var(--track); }
+html[data-ui="clean"] .tog input:checked + span { background: var(--accent); }
+html[data-ui="clean"] .tog span::after { box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+
+/* results */
+html[data-ui="clean"] .card:hover { transform: none; border-color: var(--btn-edge); box-shadow: 0 3px 10px rgb(0 0 0 / .12); }
+html[data-ui="clean"] .card .img { background: #fff; border-bottom: 1px solid var(--line); }
+html[data-ui="clean"] .tag { border-color: var(--line); color: var(--muted); }
+html[data-ui="clean"] .tag.store { color: #fff; }
+html[data-ui="clean"] .tag.cond-new { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+html[data-ui="clean"] .tag.cond-used { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+html[data-ui="clean"] .tag.cond-openbox, html[data-ui="clean"] .tag.cond-refurb { color: var(--purple); border-color: color-mix(in srgb, var(--purple) 45%, transparent); }
+html[data-ui="clean"] .tag.cond-parts { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+html[data-ui="clean"] .tag.auction { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+html[data-ui="clean"] .tag.hot { background: var(--good); color: #fff; }
+html[data-ui="clean"] .tag.newb { background: var(--accent); color: #fff; }
+html[data-ui="clean"] .tag.drop { background: var(--warn); color: #fff; }
+
+/* drawers, lists, toast */
+html[data-ui="clean"] .row { border-bottom: 1px solid var(--line); }
+html[data-ui="clean"] .site { background: var(--chips); border: 1px solid var(--line); border-radius: var(--r-ctrl); }
+html[data-ui="clean"] .watch { border: 1px solid var(--line); border-radius: var(--radius); background: var(--chips); }
+html[data-ui="clean"] .scrim { background: rgb(0 0 0 / .25); }
+html[data-ui="clean"] .toast { background: var(--solid); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 24px rgb(0 0 0 / .2); }
+html[data-ui="clean"] .progress { background: var(--accent); }
+html[data-ui="clean"] .update-bar { border-color: color-mix(in srgb, var(--good) 55%, transparent); }

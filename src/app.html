@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="icons/icon32.png">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="theme-clean.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <div class="bg"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
@@ -106,6 +108,10 @@
       <button class="btn primary" id="addSiteBtn">Add site</button>
       <p id="addMsg" class="small"></p>
     </div>
+
+    <h3>Look</h3>
+    <div class="row"><span>Style</span><div class="seg" id="uiSel"><button type="button" data-ui="glass">Glass</button><button type="button" data-ui="clean">Clean</button></div></div>
+    <div class="row" id="modeRow"><span>Clean mode</span><div class="seg" id="modeSel"><button type="button" data-m="light">Light</button><button type="button" data-m="system">System</button><button type="button" data-m="dark">Dark</button></div></div>
 
     <h3>Options</h3>
     <label class="row"><span>Include shipping in price</span><label class="tog"><input type="checkbox" id="optShip"><span></span></label></label>

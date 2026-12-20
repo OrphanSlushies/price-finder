@@ -283,6 +283,19 @@
     $('#optConc').value = String(settings.concurrency);
     $('#optWatch').value = String(settings.watchHours);
     $('#ver').textContent = chrome.runtime.getManifest().version;
+    fillLook();
+  }
+  function fillLook() {
+    const t = PF_theme.get();
+    $$('#uiSel button').forEach((b) => b.classList.toggle('on', b.dataset.ui === t.ui));
+    $$('#modeSel button').forEach((b) => b.classList.toggle('on', b.dataset.m === t.mode));
+    $('#modeRow').classList.toggle('hidden', t.ui !== 'clean');
+  }
+  function setLook(next) {
+    PF_theme.set(next);
+    const t = PF_theme.get();
+    settings.ui = t.ui; settings.uiMode = t.mode; persist(); // kept in settings so Export backup carries it
+    fillLook();
   }
   async function persist() { await PF.saveSettings(settings); }
 
@@ -334,6 +347,8 @@
     });
     seg('#typeFilter', 't', (v) => { state.f.type = v; if (v === 'auction' && state.f.sort === 'price') { state.f.sort = 'ending'; $('#sort').value = 'ending'; } saveFilters(); render(); });
     seg('#tabSel', 'v', (v) => { state.view = v; render(); });
+    seg('#uiSel', 'ui', (v) => setLook({ ui: v }));
+    seg('#modeSel', 'm', (v) => setLook({ mode: v }));
     $('#siteFilter').addEventListener('change', (e) => { state.f.site = e.target.value; render(); });
     $('#sort').addEventListener('change', (e) => { state.f.sort = e.target.value; saveFilters(); render(); });
     const num = (v) => (v === '' ? null : parseFloat(v));
@@ -426,7 +441,9 @@
       try {
         const data = JSON.parse(await f.text());
         await new Promise((r) => chrome.storage.local.set(data, r));
-        settings = await PF.getSettings(); renderSites(); fillOptions(); renderRecent(); toast('Backup imported');
+        settings = await PF.getSettings();
+        if (settings.ui) PF_theme.set({ ui: settings.ui, mode: settings.uiMode || 'system' });
+        renderSites(); fillOptions(); renderRecent(); toast('Backup imported');
       } catch (err) { toast('That file isn\'t a Price Finder backup'); }
     });
   }
@@ -450,6 +467,8 @@
   (async () => {
     settings = await PF.getSettings();
     await PF.saveSettings(settings);
+    // the look is cached in localStorage for a flash-free start; settings (and backups) win if they differ
+    if (settings.ui) { const t = PF_theme.get(); if (t.ui !== settings.ui || t.mode !== (settings.uiMode || 'system')) PF_theme.set({ ui: settings.ui, mode: settings.uiMode || 'system' }); }
     bind();
     await loadFilters();
     renderRecent();
