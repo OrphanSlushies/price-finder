@@ -1,0 +1,56 @@
+PRICE FINDER v1.0.4 — Firefox and Chrome
+========================================
+
+FIREFOX (from addons.mozilla.org)
+1. Install Price Finder from its Firefox Add-ons page.
+2. When Firefox asks, allow "Access your data for all websites". Price Finder
+   reads store search pages in your own browser to collect prices.
+   If you switched this off, Price Finder asks again the next time you press Search.
+3. Pin it: click the puzzle-piece icon in the toolbar, then the gear next to
+   Price Finder, and choose "Pin to Toolbar".
+
+FIREFOX (testing the unpacked copy)
+1. Go to  about:debugging#/runtime/this-firefox
+2. Click "Load Temporary Add-on..." and pick manifest.json.
+   (Temporary add-ons are removed when Firefox closes.)
+
+CHROME
+1. Unzip this file into a folder you'll keep.
+2. Go to chrome://extensions, turn on "Developer mode", click "Load unpacked"
+   and pick the folder that contains manifest.json.
+
+USING IT
+--------
+- Click the Price Finder icon, type a product (e.g. Sony A7 III) and press Search.
+  In Firefox each site is read in a hidden tab of the window you're in, so no new window
+  or tabs appear. The first time, Firefox says Price Finder is hiding tabs: choose
+  "Keep Tabs Hidden". (In Chrome, a minimized window opens briefly and closes by itself.)
+  Settings > "Show the search window" brings back the visible window for sites that
+  ask "are you human?".
+- Sort by Lowest price, Ending soonest, Newly listed / new to you, or Best deal vs. eBay sold price.
+- Filter by New / Open box / Refurb / Used / For parts, Auctions vs Buy now, a single site, and min/max price.
+- "Exact words" keeps only listings whose title has every word you typed.
+  "Hide accessories" removes batteries, cases, straps and similar items.
+- ✕ on a card hides that listing for this search.
+- Highlight text on any web page, right-click, then "Find best price for ...".
+- Or type  pf sony a7 iii  in the address bar, press Space or Tab after "pf", then Enter.
+
+WATCHING A SEARCH
+-----------------
+Press ☆ Watch and set a target price. While your browser is open, Price Finder re-checks
+every few hours (change this in Settings) and sends a notification for new
+listings under your price or for price drops.
+
+SITES
+-----
+Settings (gear icon) lists every site. Switch sites on or off, or edit their search addresses.
+To add ANY store: search for something on that site, copy the address of the results page,
+paste it under "Add any website", and type the word you searched.
+
+If a site says "asked 'are you human?'", click "open it once", pass the check in that tab,
+then search again. Facebook Marketplace needs you to be logged in to Facebook in this browser.
+
+PRIVACY
+-------
+No accounts, no servers, no tracking. Searches, watches and history live only in this
+browser profile. Settings > Export backup saves them to a file.

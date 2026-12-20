@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Price Finder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="bg"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+  <header class="glass top">
+    <div class="brand"><img src="icons/icon48.png" alt=""><span>Price Finder</span></div>
+    <form id="searchForm" class="search">
+      <input id="q" type="search" placeholder="What are you shopping for?  e.g. Sony A7 III" autocomplete="off" autofocus>
+      <button class="btn primary" type="submit" id="goBtn">Search</button>
+    </form>
+    <div class="top-actions">
+      <button class="btn ghost" id="watchBtn" title="Watch this search for new listings and price drops">☆ Watch</button>
+      <button class="btn ghost" id="watchesBtn" title="Your watched searches">Watched <span id="watchCount" class="pill"></span></button>
+      <button class="btn ghost icon" id="settingsBtn" title="Settings & sites">⚙</button>
+    </div>
+  </header>
+
+  <section id="recent" class="recent"></section>
+
+  <main>
+    <section id="status" class="status"></section>
+
+    <section id="summary" class="summary hidden"></section>
+
+    <section id="toolbar" class="glass toolbar hidden">
+      <div class="group" id="condFilter">
+        <button data-c="new" class="chip on">New</button>
+        <button data-c="openbox" class="chip on">Open box</button>
+        <button data-c="refurb" class="chip on">Refurb</button>
+        <button data-c="used" class="chip on">Used</button>
+        <button data-c="parts" class="chip">For parts</button>
+      </div>
+      <div class="seg" id="typeFilter">
+        <button data-t="all" class="on">All</button>
+        <button data-t="auction">Auctions</button>
+        <button data-t="bin">Buy now</button>
+      </div>
+      <select id="siteFilter"><option value="">All sites</option></select>
+      <select id="sort">
+        <option value="price">Lowest price</option>
+        <option value="priceDesc">Highest price</option>
+        <option value="ending">Ending soonest</option>
+        <option value="newest">Newly listed / new to you</option>
+        <option value="deal">Best deal vs. sold price</option>
+        <option value="match">Best match</option>
+      </select>
+      <div class="range">
+        <input id="min" type="number" min="0" placeholder="Min $">
+        <span>–</span>
+        <input id="max" type="number" min="0" placeholder="Max $">
+      </div>
+      <label class="tog"><input type="checkbox" id="strict" checked><span></span>Exact words</label>
+      <label class="tog"><input type="checkbox" id="hideAcc" checked><span></span>Hide accessories</label>
+      <div class="seg" id="tabSel">
+        <button data-v="listings" class="on">Listings <b id="nListings">0</b></button>
+        <button data-v="sold">Sold on eBay <b id="nSold">0</b></button>
+      </div>
+    </section>
+
+    <section id="results" class="grid"></section>
+    <section id="empty" class="empty glass">
+      <h2>Find the best price, anywhere.</h2>
+      <p>Type a product above. Price Finder checks every site you've switched on in Settings — new, used, open-box and auctions — and puts them in one list you can sort by price, ending soon or newly listed.</p>
+      <p class="muted">Everything happens in your own browser. Nothing is sent to any server, and there's no account.</p>
+    </section>
+  </main>
+
+  <!-- Settings drawer -->
+  <aside id="settings" class="drawer glass">
+    <div class="drawer-head"><h2>Settings</h2><button class="btn ghost icon close">✕</button></div>
+    <h3>Sites to search</h3>
+    <p class="muted small">Switch sites on or off. You can edit any search address — <code>{q}</code> is where your search goes.</p>
+    <div id="siteList" class="site-list"></div>
+
+    <h3>Add any website</h3>
+    <ol class="muted small steps">
+      <li>Go to the store and search for something, e.g. <b>camera</b>.</li>
+      <li>Copy the address of the results page and paste it here.</li>
+      <li>Type the word you searched so Price Finder knows where it goes.</li>
+    </ol>
+    <div class="add-site">
+      <input id="addName" placeholder="Site name (e.g. Micro Center)">
+      <input id="addUrl" placeholder="Paste results page address">
+      <input id="addWord" placeholder="Word you searched (e.g. camera)">
+      <select id="addCond">
+        <option value="new">Mostly sells new</option>
+        <option value="used">Mostly sells used</option>
+        <option value="refurb">Mostly refurbished</option>
+      </select>
+      <button class="btn primary" id="addSiteBtn">Add site</button>
+      <p id="addMsg" class="small"></p>
+    </div>
+
+    <h3>Options</h3>
+    <label class="row"><span>Include shipping in price</span><label class="tog"><input type="checkbox" id="optShip"><span></span></label></label>
+    <label class="row"><span>Get eBay sold prices (shows what it really sells for)</span><label class="tog"><input type="checkbox" id="optSold"><span></span></label></label>
+    <label class="row"><span>Show the search window while working (helps with sites that ask “are you human?”)</span><label class="tog"><input type="checkbox" id="optShow"><span></span></label></label>
+    <label class="row"><span>Sites searched at the same time</span><select id="optConc"><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
+    <label class="row"><span>Check watched searches every</span>
+      <select id="optWatch"><option value="0">Never</option><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label>
+
+    <h3>Your data</h3>
+    <div class="row-btns">
+      <button class="btn ghost" id="exportBtn">Export backup</button>
+      <button class="btn ghost" id="importBtn">Import backup</button>
+      <button class="btn ghost danger" id="resetSitesBtn">Reset sites</button>
+      <button class="btn ghost danger" id="clearHistBtn">Clear history</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+    </div>
+    <p class="muted small">Version <span id="ver"></span> · stored only on this computer.</p>
+  </aside>
+
+  <!-- Watches drawer -->
+  <aside id="watches" class="drawer glass">
+    <div class="drawer-head"><h2>Watched searches</h2><button class="btn ghost icon close">✕</button></div>
+    <p class="muted small">Price Finder re-checks these in the background (your browser must be open) and sends a notification for new listings under your target price or price drops.</p>
+    <div id="watchList"></div>
+    <button class="btn ghost" id="checkNowBtn">Check all now</button>
+  </aside>
+
+  <div id="toast" class="toast"></div>
+  <div id="scrim" class="scrim"></div>
+
+  <script src="extractor.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

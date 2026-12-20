@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "{75b5cd53-e144-4204-9370-3a2471135234}": {
+      "updates": [
+        {
+          "version": "1.0.4",
+          "update_link": "https://raw.githubusercontent.com/OrphanSlushies/price-finder/main/releases/price-finder-1.0.4.xpi",
+          "update_hash": "sha256:3da0655b928397d4ffbf7be7ee28af666c0d5c18e52ec4fe2ec932ec07123d93"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Price Finder",
+  "version": "1.0.4",
+  "description": "Search eBay, Amazon, B&H, Adorama, Marketplace and any store you add — new, used and auctions in one list. Private, local, free.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Price Finder",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "scripts": [
+      "extractor.js",
+      "engine.js",
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "contextMenus",
+    "alarms",
+    "notifications",
+    "tabHide",
+    "webRequest",
+    "webRequestBlocking"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "omnibox": {
+    "keyword": "pf"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{75b5cd53-e144-4204-9370-3a2471135234}",
+      "update_url": "https://raw.githubusercontent.com/OrphanSlushies/price-finder/main/updates.json",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  }
+}
