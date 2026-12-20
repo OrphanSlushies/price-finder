@@ -21,7 +21,20 @@ function PF_extract(cfg) {
   if (cfg.scroll) { try { window.scrollTo(0, document.body.scrollHeight); } catch (e) {} }
 
   const PRICE_RE = /(?:US\s?)?\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{2}))?/;
-  const BAD_PRICE_CLASS = /was|strike|orig|list-?price|old|compare|reg(ular)?-?price|msrp|ship|unit|per-?|save|saving|discount|coupon|installment|monthly/i;
+  // Class names that mark a price as not the real one (crossed-out "was" price, shipping, per-unit, monthly...).
+  // Compared word by word (split on - _ spaces and camelCase), so "price-wrapper", "font-bold" or
+  // "text-uppercase" no longer count as "per" / "old" (1.0.7).
+  const BAD_CLASS_WORDS = new Set(['was', 'strike', 'striked', 'strikethrough', 'struck', 'orig', 'original', 'old', 'compare', 'compareat',
+    'msrp', 'ship', 'shipping', 'unit', 'per', 'save', 'saving', 'savings', 'discount', 'coupon', 'installment', 'installments', 'monthly',
+    'listprice', 'regprice', 'regularprice', 'wasprice', 'oldprice', 'origprice', 'originalprice', 'strikeprice']);
+  const badPriceClass = (cls) => {
+    const w = cls.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    for (let i = 0; i < w.length; i++) {
+      if (BAD_CLASS_WORDS.has(w[i])) return true;
+      if ((w[i] === 'list' || w[i] === 'reg' || w[i] === 'regular') && w[i + 1] === 'price') return true;
+    }
+    return false;
+  };
   const txt = (el) => { try { return (el.innerText || el.textContent || '').replace(/ /g, ' '); } catch (e) { return ''; } };
   const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
   const toNum = (m) => m ? parseFloat(m[1].replace(/,/g, '') + (m[2] ? '.' + m[2] : '')) : null;
@@ -33,7 +46,7 @@ function PF_extract(cfg) {
       const tag = n.tagName;
       if (tag === 'S' || tag === 'DEL' || tag === 'STRIKE') return true;
       const cls = typeof n.className === 'string' ? n.className : '';
-      if (BAD_PRICE_CLASS.test(cls)) return true;
+      if (badPriceClass(cls)) return true;
       try { if (getComputedStyle(n).textDecorationLine.includes('line-through')) return true; } catch (e) {}
     }
     return false;
