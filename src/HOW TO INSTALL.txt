@@ -1,4 +1,4 @@
-PRICE FINDER v1.0.4 — Firefox and Chrome
+PRICE FINDER v1.0.5 — Firefox and Chrome
 ========================================
 
 FIREFOX (from addons.mozilla.org)
@@ -49,6 +49,13 @@ paste it under "Add any website", and type the word you searched.
 
 If a site says "asked 'are you human?'", click "open it once", pass the check in that tab,
 then search again. Facebook Marketplace needs you to be logged in to Facebook in this browser.
+
+UPDATES
+-------
+Firefox checks for a new version once a day (about:addons > gear > Check for Updates checks now).
+When one is ready you get a notification and an "Install update" banner at the top of the app.
+Click either one to install. To check every hour instead: about:config >
+extensions.update.interval > 3600.
 
 PRIVACY
 -------

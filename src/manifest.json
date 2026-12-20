@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Price Finder",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Search eBay, Amazon, B&H, Adorama, Marketplace and any store you add — new, used and auctions in one list. Private, local, free.",
   "icons": {
     "16": "icons/icon16.png",

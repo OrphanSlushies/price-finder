@@ -456,5 +456,28 @@
     updateWatchBtn();
     const q = new URLSearchParams(location.search).get('q');
     if (q) search(q);
+    initUpdates();
   })();
+
+  // ---------------- updates ----------------
+  function showUpdate(v) {
+    const mine = chrome.runtime.getManifest().version;
+    const show = !!v && v !== mine && !sessionStorage.getItem('pf-upd-later-' + v);
+    $('#updVer').textContent = v && v !== 'new' ? v : '';
+    $('#updateBar').classList.toggle('hidden', !show);
+  }
+  async function initUpdates() {
+    $('#updBtn').addEventListener('click', () => {
+      $('#updBtn').disabled = true; $('#updBtn').textContent = 'Installing…';
+      chrome.runtime.sendMessage({ type: 'installUpdate' });
+    });
+    $('#updLater').addEventListener('click', async () => {
+      const { pendingUpdate } = await chrome.storage.local.get('pendingUpdate');
+      if (pendingUpdate) sessionStorage.setItem('pf-upd-later-' + pendingUpdate, '1');
+      $('#updateBar').classList.add('hidden');
+    });
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.pendingUpdate) showUpdate(ch.pendingUpdate.newValue); });
+    const { pendingUpdate } = await chrome.storage.local.get('pendingUpdate');
+    showUpdate(pendingUpdate);
+  }
 })();

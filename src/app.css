@@ -182,3 +182,9 @@ a.stat:hover .v { color: var(--accent); }
   .search { order: 3; flex-basis: 100%; }
   .toolbar { position: static; }
 }
+
+/* update banner */
+.update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 12px auto 0; max-width: 1200px; padding: 10px 14px; border-color: rgba(52, 211, 153, .45); }
+.update-bar b { color: var(--good); }
+.update-actions { display: inline-flex; gap: 8px; }

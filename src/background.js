@@ -24,16 +24,46 @@ async function scheduleWatch() {
   if (s.watchHours > 0) chrome.alarms.create('watch', { periodInMinutes: s.watchHours * 60, delayInMinutes: 5 });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async (d) => {
   chrome.contextMenus.create({ id: 'pf-find', title: 'Find best price for “%s”', contexts: ['selection'] });
   scheduleWatch();
+  await chrome.storage.local.remove('pendingUpdate');
+  // Just updated from the "Install update" button: bring the app back.
+  if (d && d.reason === 'update') {
+    const { reopenAfterUpdate } = await chrome.storage.local.get('reopenAfterUpdate');
+    if (reopenAfterUpdate) { await chrome.storage.local.remove('reopenAfterUpdate'); openApp(); }
+  }
 });
 chrome.runtime.onStartup.addListener(scheduleWatch);
+
+// ---------- updates ----------
+// Firefox reads updates.json from the manifest's update_url on its own schedule
+// (about:config extensions.update.interval, in seconds). Because we listen for
+// onUpdateAvailable, Firefox downloads a new version but waits for us to install it,
+// so Price Finder can ask first: a notification and a banner in the app.
+chrome.runtime.onUpdateAvailable.addListener(async (d) => {
+  const version = (d && d.version) || '';
+  const { pendingUpdate } = await chrome.storage.local.get('pendingUpdate');
+  await chrome.storage.local.set({ pendingUpdate: version || 'new' });
+  if (pendingUpdate === version) return; // already told you about this one
+  chrome.notifications.create('pf-update', {
+    type: 'basic', iconUrl: 'icons/icon128.png',
+    title: 'Price Finder update ready',
+    message: `Version ${version} is ready. Click here to install it now.`,
+    priority: 2,
+  });
+});
+
+async function installUpdate() {
+  await chrome.storage.local.set({ reopenAfterUpdate: true });
+  chrome.runtime.reload(); // applies the waiting update
+}
 
 chrome.action.onClicked.addListener(() => openApp());
 chrome.contextMenus.onClicked.addListener((info) => { if (info.menuItemId === 'pf-find') openApp(info.selectionText); });
 chrome.omnibox.onInputEntered.addListener((text) => openApp(text));
 chrome.notifications.onClicked.addListener((id) => {
+  if (id === 'pf-update') { chrome.notifications.clear(id); installUpdate(); return; }
   const q = id.startsWith('pf:') ? id.slice(3).replace(/:\d+$/, '') : '';
   openApp(q);
   chrome.notifications.clear(id);
@@ -42,6 +72,7 @@ chrome.notifications.onClicked.addListener((id) => {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg && msg.type === 'reschedule') { scheduleWatch().then(() => reply(true)); return true; }
   if (msg && msg.type === 'checkWatches') { checkWatches().then((r) => reply(r)); return true; }
+  if (msg && msg.type === 'installUpdate') { installUpdate(); reply(true); return false; }
   return false;
 });
 
