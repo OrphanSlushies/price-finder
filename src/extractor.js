@@ -68,6 +68,10 @@ function PF_extract(cfg) {
   };
   const MONTHLY_RE = /\$\s?[\d.,]+\s*(?:\/|per|a)\s*mo(?:nth)?\b/i; // "$29.17/mo" is not the price
 
+  // A box holding "$17.99 $10.00" where the first is the old price: skip the box, its parts are checked one by one.
+  const holdsOldPrice = (el) => [...el.querySelectorAll('*')].some((x) =>
+    (/^(S|DEL|STRIKE)$/.test(x.tagName) || badPriceClass(typeof x.className === 'string' ? x.className : '')) && PRICE_RE.test(x.textContent || ''));
+
   function findPrice(card) {
     // 0) the store config says where the price is
     if (cfg.price) {
@@ -78,7 +82,7 @@ function PF_extract(cfg) {
     let els = [];
     try { els = [...card.querySelectorAll('[class*="price" i], [data-testid*="price" i], [itemprop="price"]')]; } catch (e) {}
     for (const el of els) {
-      if (isStruck(el)) continue;
+      if (isStruck(el) || holdsOldPrice(el)) continue;
       const t = clean(txt(el));
       if (t.length > 60) continue;
       if (/^(was|list|reg|msrp|save|original)/i.test(t) || MONTHLY_RE.test(t)) continue;
@@ -133,7 +137,7 @@ function PF_extract(cfg) {
       if (s.length >= 4) return s.slice(0, 250);
     }
     const fix = (s) => clean(s)
-      .replace(/^option: .{1,40}? of (?=\S)/i, '') // Crutchfield color swatches
+      .replace(/^option: .{1,40}? of (?=\S)/i, '').replace(/,\s*free shipping$/i, '') // Crutchfield color swatches
       .replace(/\.\s+(?:on sale for\s*)?\$\d.*$/i, '') // Zappos link labels: "Name. Color X. $95.00. 4.8 stars"
      .replace(/opens in a new (window|tab)( or tab)?/ig, '').replace(/^new listing\s*/i, '').replace(/^sponsored\s*/i, '').trim();
     const ok = (s) => s.length >= 4 && s.length <= 250 && !/^\s*(US\s?)?\$/.test(s) &&

@@ -106,7 +106,7 @@ const PF = (() => {
       title: ['[data-testid="attribute-brandname-inline"]', '[data-testid="attribute-product-label"]'] },
     { id: 'lowes', cats: ['home'], since: '1.1.0', name: "Lowe's", enabled: true, cond: 'new', color: '#004990',
       url: 'https://www.lowes.com/search?searchTerm={q+}', pattern: '/pd/[^/]+/(\\d{5,})',
-      title: ['[data-selector="splp-prd-brd-nm"]'], price: '.prdt-actl-pr' },
+      title: ['[data-testid="splp-prd-brd-nm"], [data-selector="splp-prd-brd-nm"]'], price: '.prdt-actl-pr' },
     { id: 'eastwood', cats: ['home'], since: '1.1.0', name: 'Eastwood', enabled: true, cond: 'new', color: '#9a1b1e',
       url: 'https://www.eastwood.com/search?q={q+}', pattern: '' },
     { id: 'etsy', cats: ['home', 'clothing'], since: '1.1.0', name: 'Etsy', enabled: true, cond: 'new', color: '#d5641c',
