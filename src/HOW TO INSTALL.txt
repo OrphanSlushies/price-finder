@@ -1,4 +1,4 @@
-PRICE FINDER v1.0.6 — Firefox and Chrome
+PRICE FINDER v1.1.0 — Firefox and Chrome
 ========================================
 
 FIREFOX (from addons.mozilla.org)
@@ -32,6 +32,10 @@ USING IT
 - "Exact words" keeps only listings whose title has every word you typed.
   "Hide accessories" removes batteries, cases, straps and similar items.
 - Settings > Look switches between Glass and Clean (Clean UI Kit, with Light / System / Dark).
+- The buttons under the search box pick the kind of store: Everything, Cameras, Electronics, Knives,
+  Shoes & clothing, or Home, tools & odd items. The big general stores and "Web shops (Bing)", which
+  covers thousands of small shops, are searched every time. A smaller group finishes faster.
+- "Hide sold out" leaves out listings the store marks as sold out or out of stock.
 - ✕ on a card hides that listing for this search.
 - Highlight text on any web page, right-click, then "Find best price for ...".
 - Or type  pf sony a7 iii  in the address bar, press Space or Tab after "pf", then Enter.
@@ -46,7 +50,8 @@ SITES
 -----
 Settings (gear icon) lists every site. Switch sites on or off, or edit their search addresses.
 To add ANY store: search for something on that site, copy the address of the results page,
-paste it under "Add any website", and type the word you searched.
+paste it under "Add any website", and type the word you searched. You can also pick which
+button the store goes under.
 
 If a site says "asked 'are you human?'", click "open it once", pass the check in that tab,
 then search again. Facebook Marketplace needs you to be logged in to Facebook in this browser.

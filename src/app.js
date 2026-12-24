@@ -17,7 +17,7 @@
   let settings;
   const state = {
     query: '', items: [], sold: [], status: {}, running: false, view: 'listings',
-    f: { conditions: ['new', 'openbox', 'refurb', 'used'], type: 'all', site: '', sort: 'price', min: null, max: null, strict: true, hideAccessories: true },
+    f: { conditions: ['new', 'openbox', 'refurb', 'used'], type: 'all', site: '', sort: 'price', min: null, max: null, strict: true, hideAccessories: true, hideSoldOut: true, cat: 'all' },
     hidden: new Set(),
   };
 
@@ -76,7 +76,7 @@
     const bar = document.createElement('div'); bar.className = 'progress'; bar.style.width = '4%'; document.body.appendChild(bar);
     renderStatus();
     try {
-      const res = await PF.runSearch(q, settings, { min: state.f.min, max: state.f.max }, (id, st) => {
+      const res = await PF.runSearch(q, settings, { min: state.f.min, max: state.f.max, cat: state.f.cat }, (id, st) => {
         state.status[id] = Object.assign({}, st);
         const all = Object.values(state.status); const done = all.filter((x) => x.state !== 'loading').length;
         bar.style.width = Math.max(4, Math.round(done / all.length * 100)) + '%';
@@ -138,6 +138,7 @@
     if (!state.items.length) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
     const best = (fn) => list.filter(fn).sort((a, b) => tot(a) - tot(b))[0];
+    list = list.filter((x) => !x.oos); // a sold-out price isn't one you can pay
     const n = best((x) => x.condition === 'new' && x.bids === undefined);
     const u = best((x) => ['used', 'openbox', 'refurb'].includes(x.condition) && x.bids === undefined);
     const e = list.filter((x) => x.endsAt && x.endsAt > Date.now()).sort((a, b) => a.endsAt - b.endsAt)[0];
@@ -158,6 +159,7 @@
     const tags = [`<span class="tag store" style="background:${esc(s.color || '#555')}">${esc(s.name)}</span>`];
     tags.push(`<span class="tag cond-${esc(it.condition)}">${esc(PF.COND_LABEL[it.condition] || it.condition)}</span>`);
     if (it.bids !== undefined && !it.sold) tags.push(`<span class="tag auction">Auction · ${esc(it.bids)} bid${it.bids === 1 ? '' : 's'}</span>`);
+    if (it.oos && !it.sold) tags.push('<span class="tag cond-parts">Sold out</span>');
     if (it.bestOffer) tags.push('<span class="tag">Best offer</span>');
     if (it.isNew) tags.push('<span class="tag newb">NEW</span>');
     if (it.priceDrop) tags.push(`<span class="tag drop">↓ was ${money(it.priceDrop)}</span>`);
@@ -265,16 +267,31 @@
       </div>`).join('') : '<p class="muted">No watched searches yet. Search for something and press ☆ Watch.</p>');
   }
 
+  // ---------------- store groups ----------------
+  function renderCats() {
+    const on = settings.sites.filter((s) => s.enabled);
+    const btn = (id, name) => `<button type="button" class="chip ${state.f.cat === id ? 'on' : ''}" data-cat="${esc(id)}" aria-pressed="${state.f.cat === id}">${esc(name)}<small>${on.filter((s) => PF.inCat(s, id)).length}</small></button>`;
+    setHTML($('#catSel'), btn('all', 'Everything') + PF.CATS.filter((c) => c.id !== 'general').map((c) => btn(c.id, c.name)).join(''));
+  }
+
   // ---------------- settings ----------------
   function renderSites() {
-    setHTML($('#siteList'), settings.sites.map((s, i) => `
+    const row = (s, i) => `
       <div class="site" data-i="${i}">
         <label class="tog"><input type="checkbox" data-en ${s.enabled ? 'checked' : ''}><span></span></label>
         <span class="nm" title="${esc(s.name)}" style="border-left:4px solid ${esc(s.color || "#888")};padding-left:7px">${esc(s.name)}</span>
         <input class="u" data-url value="${esc(s.url)}" spellcheck="false">
         <button class="tst" data-test title="Open a test search on this site">↗</button>
         ${s.builtin || PF.DEFAULT_SITES.some((d) => d.id === s.id) ? '<span></span>' : '<button class="rm" data-rm title="Remove">✕</button>'}
-      </div>`).join(''));
+      </div>`;
+    // a store in several groups is listed under its first one
+    setHTML($('#siteList'), PF.CATS.map((c) => {
+      const mine = settings.sites.map((s, i) => [s, i]).filter(([s]) => ((s.cats || [])[0] || 'general') === c.id);
+      if (!mine.length) return '';
+      const allOn = mine.every(([s]) => s.enabled);
+      return `<div class="site-group"><span>${esc(c.name)}${c.id === 'general' ? ' (always searched)' : ''}</span><button type="button" data-group="${esc(c.id)}" data-to="${allOn ? 'off' : 'on'}">Turn all ${allOn ? 'off' : 'on'}</button></div>` + mine.map(([s, i]) => row(s, i)).join('');
+    }).join(''));
+    renderCats();
   }
   function fillOptions() {
     $('#optShip').checked = settings.includeShipping;
@@ -318,7 +335,7 @@
     if (!tpl) { msg.textContent = `Couldn't find “${word}” in that address. Make sure it's the results page for that exact search.`; return; }
     const id = 'custom-' + Date.now();
     const hue = Math.floor(Math.random() * 360);
-    settings.sites.push({ id, name, url: tpl, enabled: true, cond: $('#addCond').value, color: `hsl(${hue} 65% 45%)`, pattern: '' });
+    settings.sites.push({ id, name, url: tpl, enabled: true, cats: [$('#addCat').value], cond: $('#addCond').value, color: `hsl(${hue} 65% 45%)`, pattern: '' });
     persist(); renderSites();
     $('#addName').value = $('#addUrl').value = $('#addWord').value = '';
     msg.style.color = 'var(--good)';
@@ -340,6 +357,12 @@
       state.f.conditions = $$('#condFilter .on').map((x) => x.dataset.c);
       saveFilters(); render();
     });
+    $('#catSel').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cat]'); if (!b || state.running || state.f.cat === b.dataset.cat) return;
+      state.f.cat = b.dataset.cat; state.f.site = '';
+      saveFilters(); renderCats();
+      if (state.query) search(state.query); // same words, different stores
+    });
     const seg = (sel, key, cb) => $(sel).addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       $$(sel + ' button').forEach((x) => x.classList.toggle('on', x === b));
@@ -356,6 +379,8 @@
     $('#max').addEventListener('input', (e) => { state.f.max = num(e.target.value); render(); });
     $('#strict').addEventListener('change', (e) => { state.f.strict = e.target.checked; saveFilters(); render(); });
     $('#hideAcc').addEventListener('change', (e) => { state.f.hideAccessories = e.target.checked; saveFilters(); render(); });
+
+    $('#hideOos').addEventListener('change', (e) => { state.f.hideSoldOut = e.target.checked; saveFilters(); render(); });
 
     $('#results').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-hide]'); if (!b) return;
@@ -380,7 +405,7 @@
       const row = e.target.closest('.watch'); if (!row) return;
       const w = await getWatches(); const i = w.findIndex((x) => String(x.id) === row.dataset.id);
       if (e.target.closest('[data-del]')) { w.splice(i, 1); await PF.set({ watches: w }); renderWatches(); updateWatchBtn(); }
-      if (e.target.closest('[data-open-watch]') || e.target.closest('.q')) { closeDrawers(); search(w[i].query); }
+      if (e.target.closest('[data-open-watch]') || e.target.closest('.q')) { closeDrawers(); state.f.cat = (w[i].filters && w[i].filters.cat) || 'all'; renderCats(); search(w[i].query); }
     });
     $('#watchList').addEventListener('change', async (e) => {
       if (!e.target.matches('[data-target]')) return;
@@ -397,14 +422,19 @@
 
     $('#siteList').addEventListener('change', (e) => {
       const row = e.target.closest('.site'); const s = settings.sites[+row.dataset.i];
-      if (e.target.matches('[data-en]')) s.enabled = e.target.checked;
+      if (e.target.matches('[data-en]')) { s.enabled = e.target.checked; renderCats(); }
       if (e.target.matches('[data-url]')) {
-        if (!/\{q\+?\}/.test(e.target.value)) { toast('The address needs {q} where the search words go'); e.target.value = s.url; return; }
+        if (!/\{q[+_]?\}/.test(e.target.value)) { toast('The address needs {q} where the search words go'); e.target.value = s.url; return; }
         s.url = e.target.value.trim();
       }
       persist();
     });
     $('#siteList').addEventListener('click', (e) => {
+      const g = e.target.closest('[data-group]');
+      if (g) {
+        for (const x of settings.sites) if (((x.cats || [])[0] || 'general') === g.dataset.group) x.enabled = g.dataset.to === 'on';
+        persist(); renderSites(); return;
+      }
       const row = e.target.closest('.site'); if (!row) return;
       const s = settings.sites[+row.dataset.i];
       if (e.target.closest('[data-rm]')) { settings.sites.splice(+row.dataset.i, 1); persist(); renderSites(); }
@@ -449,8 +479,8 @@
   }
 
   async function saveFilters() {
-    const { conditions, type, sort, strict, hideAccessories } = state.f;
-    await PF.set({ filters: { conditions, type, sort, strict, hideAccessories } });
+    const { conditions, type, sort, strict, hideAccessories, hideSoldOut, cat } = state.f;
+    await PF.set({ filters: { conditions, type, sort, strict, hideAccessories, hideSoldOut, cat } });
   }
   async function loadFilters() {
     const f = await PF.get('filters');
@@ -461,6 +491,7 @@
     $('#sort').value = state.f.sort;
     $('#strict').checked = state.f.strict;
     $('#hideAcc').checked = state.f.hideAccessories;
+    $('#hideOos').checked = state.f.hideSoldOut;
   }
 
   // ---------------- init ----------------
@@ -471,6 +502,8 @@
     if (settings.ui) { const t = PF_theme.get(); if (t.ui !== settings.ui || t.mode !== (settings.uiMode || 'system')) PF_theme.set({ ui: settings.ui, mode: settings.uiMode || 'system' }); }
     bind();
     await loadFilters();
+    setHTML($('#addCat'), PF.CATS.map((c) => `<option value="${esc(c.id)}">${c.id === 'general' ? 'Search it every time' : 'Group: ' + esc(c.name)}</option>`).join(''));
+    renderCats();
     renderRecent();
     updateWatchBtn();
     const q = new URLSearchParams(location.search).get('q');

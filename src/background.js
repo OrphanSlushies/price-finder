@@ -88,7 +88,7 @@ async function checkWatches() {
     const settings = await PF.getSettings();
     for (const w of watches) {
       const f = w.filters || { strict: true, hideAccessories: true };
-      const res = await PF.runSearch(w.query, settings, { skipSold: true, min: f.min, max: f.max });
+      const res = await PF.runSearch(w.query, settings, { skipSold: true, min: f.min, max: f.max, cat: f.cat });
       let items = PF.relevant(res.items, w.query, f);
       if (f.conditions && f.conditions.length) items = items.filter((x) => f.conditions.includes(x.condition));
       items = await PF.markSeen(w.query, items);
