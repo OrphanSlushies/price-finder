@@ -33,6 +33,7 @@
     </span>
   </section>
 
+  <nav id="catSel" class="cats" aria-label="Kind of store to search"></nav>
   <section id="recent" class="recent"></section>
 
   <main>
@@ -69,6 +70,7 @@
       </div>
       <label class="tog"><input type="checkbox" id="strict" checked><span></span>Exact words</label>
       <label class="tog"><input type="checkbox" id="hideAcc" checked><span></span>Hide accessories</label>
+      <label class="tog"><input type="checkbox" id="hideOos" checked><span></span>Hide sold out</label>
       <div class="seg" id="tabSel">
         <button data-v="listings" class="on">Listings <b id="nListings">0</b></button>
         <button data-v="sold">Sold on eBay <b id="nSold">0</b></button>
@@ -78,7 +80,7 @@
     <section id="results" class="grid"></section>
     <section id="empty" class="empty glass">
       <h2>Find the best price, anywhere.</h2>
-      <p>Type a product above. Price Finder checks every site you've switched on in Settings — new, used, open-box and auctions — and puts them in one list you can sort by price, ending soon or newly listed.</p>
+      <p>Type a product above. Pick a kind of store, or Everything. Price Finder checks the stores you've switched on in Settings — new, used, open-box and auctions — and puts them in one list you can sort by price, ending soon or newly listed.</p>
       <p class="muted">Everything happens in your own browser. Nothing is sent to any server, and there's no account.</p>
     </section>
   </main>
@@ -105,6 +107,7 @@
         <option value="used">Mostly sells used</option>
         <option value="refurb">Mostly refurbished</option>
       </select>
+      <select id="addCat" title="Which button this store is searched under"></select>
       <button class="btn primary" id="addSiteBtn">Add site</button>
       <p id="addMsg" class="small"></p>
     </div>

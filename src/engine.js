@@ -2,44 +2,115 @@
 /* global PF_extract */
 
 const PF = (() => {
+  // Store groups, shown as buttons under the search box. Picking a group searches its stores plus
+  // the "general" ones that sell a bit of everything.
+  const CATS = [
+    { id: 'general', name: 'General' },
+    { id: 'cameras', name: 'Cameras' },
+    { id: 'electronics', name: 'Electronics' },
+    { id: 'knives', name: 'Knives' },
+    { id: 'clothing', name: 'Shoes & clothing' },
+    { id: 'home', name: 'Home, tools & odd items' },
+  ];
+
   const DEFAULT_SITES = [
     // id, name, search URL ({q} = query), default condition, product-link pattern (optional), enabled
-    { id: 'ebay', name: 'eBay', builtin: true, enabled: true, cond: 'used', color: '#3665f3',
+    // cats: groups the store belongs to. since: version that added it (older saved watches skip it).
+    // cards/key/title/price/seller: CSS hints for the extractor, for stores the generic reader gets wrong.
+    { id: 'ebay', cats: ['general'], name: 'eBay', builtin: true, enabled: true, cond: 'used', color: '#3665f3',
       url: 'https://www.ebay.com/sch/i.html?_nkw={q}&_ipg=120', pattern: '/itm/(?:[^/?]+/)?(\\d{9,})', cutoff: 'matching fewer words' },
-    { id: 'amazon', name: 'Amazon', enabled: true, cond: 'new', color: '#ff9900',
+    { id: 'amazon', cats: ['general'], name: 'Amazon', enabled: true, cond: 'new', color: '#ff9900',
       url: 'https://www.amazon.com/s?k={q+}', pattern: '/(?:dp|gp/product)/([A-Z0-9]{10})' },
-    { id: 'bh', name: 'B&H Photo', enabled: true, cond: 'new', color: '#e2231a',
+    { id: 'bh', cats: ['cameras', 'electronics'], name: 'B&H Photo', enabled: true, cond: 'new', color: '#e2231a',
       url: 'https://www.bhphotovideo.com/c/search?q={q}', pattern: '/c/product/(\\d+)-' },
-    { id: 'adorama', name: 'Adorama', enabled: true, cond: 'new', color: '#d71920',
+    { id: 'adorama', cats: ['cameras', 'electronics'], name: 'Adorama', enabled: true, cond: 'new', color: '#d71920',
       url: 'https://www.adorama.com/l/?searchinfo={q+}', pattern: '^https?://www\\.adorama\\.com/([a-z0-9]+)\\.html' },
-    { id: 'keh', name: 'KEH', enabled: true, cond: 'used', color: '#00a3e0',
+    { id: 'keh', cats: ['cameras'], name: 'KEH', enabled: true, cond: 'used', color: '#00a3e0',
       url: 'https://www.keh.com/shop/catalogsearch/result/?q={q+}', pattern: 'keh\\.com/shop/(?!catalogsearch)([a-z0-9-]+)\\.html' },
-    { id: 'mpb', name: 'MPB', enabled: true, cond: 'used', color: '#7b61ff',
+    { id: 'mpb', cats: ['cameras'], name: 'MPB', enabled: true, cond: 'used', color: '#7b61ff',
       url: 'https://www.mpb.com/en-us/search?q={q}', pattern: '/en-us/product/([a-z0-9-]+)' },
-    { id: 'bestbuy', name: 'Best Buy', enabled: true, cond: 'new', color: '#0046be',
+    { id: 'bestbuy', cats: ['electronics', 'cameras'], name: 'Best Buy', enabled: true, cond: 'new', color: '#0046be',
       url: 'https://www.bestbuy.com/site/searchpage.jsp?st={q}', pattern: '' },
-    { id: 'walmart', name: 'Walmart', enabled: true, cond: 'new', color: '#0071ce',
+    { id: 'walmart', cats: ['general'], name: 'Walmart', enabled: true, cond: 'new', color: '#0071ce',
       url: 'https://www.walmart.com/search?q={q}', pattern: '/ip/(?:[^/]+/)?(\\d{5,})' },
-    { id: 'fbm', name: 'FB Marketplace', enabled: true, cond: 'used', color: '#1877f2',
+    { id: 'fbm', cats: ['general'], name: 'FB Marketplace', enabled: true, cond: 'used', color: '#1877f2',
       url: 'https://www.facebook.com/marketplace/search/?query={q}', pattern: '/marketplace/item/(\\d+)' },
-    { id: 'mercari', name: 'Mercari', enabled: true, cond: 'used', color: '#5356ee',
+    { id: 'mercari', cats: ['general'], name: 'Mercari', enabled: true, cond: 'used', color: '#5356ee',
       url: 'https://www.mercari.com/search/?keyword={q}', pattern: '/item/(m\\d+)' },
-    { id: 'reverb', name: 'Reverb', enabled: false, cond: 'used', color: '#f56d24',
+    { id: 'reverb', cats: ['electronics'], name: 'Reverb', enabled: false, cond: 'used', color: '#f56d24',
       url: 'https://reverb.com/marketplace?query={q}', pattern: '/item/(\\d+)' },
-    { id: 'swappa', name: 'Swappa', enabled: false, cond: 'used', color: '#56b24a',
+    { id: 'swappa', cats: ['electronics'], name: 'Swappa', enabled: false, cond: 'used', color: '#56b24a',
       url: 'https://swappa.com/search?q={q}', pattern: '' },
-    { id: 'offerup', name: 'OfferUp', enabled: false, cond: 'used', color: '#00ab80',
+    { id: 'offerup', cats: ['general'], name: 'OfferUp', enabled: false, cond: 'used', color: '#00ab80',
       url: 'https://offerup.com/search?q={q}', pattern: '/item/detail/([\\w-]+)' },
-    { id: 'goodwill', name: 'ShopGoodwill', enabled: false, cond: 'used', color: '#1f5fa8',
+    { id: 'goodwill', cats: ['general'], name: 'ShopGoodwill', enabled: false, cond: 'used', color: '#1f5fa8',
       url: 'https://shopgoodwill.com/categories/listing?st={q}', pattern: '/item/(\\d+)' },
-    { id: 'backmarket', name: 'Back Market', enabled: false, cond: 'refurb', color: '#111111',
-      url: 'https://www.backmarket.com/en-us/search?q={q}', pattern: '' },
-    { id: 'newegg', name: 'Newegg', enabled: false, cond: 'new', color: '#f7a21b',
-      url: 'https://www.newegg.com/p/pl?d={q+}', pattern: '' },
-    { id: 'target', name: 'Target', enabled: false, cond: 'new', color: '#cc0000',
+    { id: 'backmarket', cats: ['electronics'], name: 'Back Market', enabled: true, cond: 'refurb', color: '#111111',
+      url: 'https://www.backmarket.com/en-us/search?q={q}', pattern: '/en-us/p/([\\w-]+(?:/[\\w-]{36})?)' },
+    { id: 'newegg', cats: ['electronics'], name: 'Newegg', enabled: true, cond: 'new', color: '#f7a21b',
+      url: 'https://www.newegg.com/p/pl?d={q+}', pattern: 'newegg\\.com/(?:[^/]+/)?p/(?!pl)([\\w-]+)' },
+    { id: 'target', cats: ['electronics', 'clothing', 'home'], name: 'Target', enabled: true, cond: 'new', color: '#cc0000',
       url: 'https://www.target.com/s?searchTerm={q}', pattern: '/-/A-(\\d+)' },
-    { id: 'craigslist', name: 'Craigslist', enabled: false, cond: 'used', color: '#5a2d82',
+    { id: 'craigslist', cats: ['general'], name: 'Craigslist', enabled: false, cond: 'used', color: '#5a2d82',
       url: 'https://newyork.craigslist.org/search/sss?query={q}', pattern: '' },
+    // ----- added in 1.1.0 -----
+    // Bing Shopping covers thousands of small shops at once, which is how odd items get found.
+    { id: 'bing', cats: ['general'], since: '1.1.0', name: 'Web shops (Bing)', enabled: true, cond: 'new', color: '#0f7b83',
+      url: 'https://www.bing.com/shop?q={q+}', pattern: '', cards: '.br-item', key: 'data-offerid',
+      title: ['.br-titlelink [title]@title'], price: '.br-standardPrice:not(.demoted)', seller: '.br-seller' },
+    { id: 'microcenter', cats: ['electronics'], since: '1.1.0', name: 'Micro Center', enabled: true, cond: 'new', color: '#c8102e',
+      url: 'https://www.microcenter.com/search/search_results.aspx?Ntt={q+}', pattern: '/product/(\\d+)/',
+      title: ['a[data-brand]@data-brand', 'a[data-brand]@data-name'] },
+    { id: 'crutchfield', cats: ['electronics'], since: '1.1.0', name: 'Crutchfield', enabled: true, cond: 'new', color: '#1b4f91',
+      url: 'https://www.crutchfield.com/shopsearch/{q_}.html', pattern: '' },
+    { id: 'abt', cats: ['electronics'], since: '1.1.0', name: 'Abt', enabled: true, cond: 'new', color: '#b3272d',
+      url: 'https://www.abt.com/resources/pages/search.php?keywords={q+}', pattern: '/p/(\\d+)\\.html' },
+    { id: 'monoprice', cats: ['electronics'], since: '1.1.0', name: 'Monoprice', enabled: true, cond: 'new', color: '#00796b',
+      url: 'https://www.monoprice.com/search/index?keyword={q+}', pattern: '/product\\?p_id=(\\d+)' },
+    { id: 'gamestop', cats: ['electronics'], since: '1.1.0', name: 'GameStop', enabled: true, cond: 'new', color: '#b00020',
+      url: 'https://www.gamestop.com/search/?q={q+}', pattern: '/products/[^/]+/(\\w+)\\.html' },
+    { id: 'bladehq', cats: ['knives'], since: '1.1.0', name: 'Blade HQ', enabled: true, cond: 'new', color: '#8a1c1c',
+      url: 'https://www.bladehq.com/?search={q+}', pattern: '/item--[^/?]*?--(\\d+)' },
+    { id: 'dlt', cats: ['knives'], since: '1.1.0', name: 'DLT Trading', enabled: true, cond: 'new', color: '#3f5f3a',
+      url: 'https://www.dlttrading.com/searchresults.html?search_query={q+}', pattern: '' },
+    { id: 'smkw', cats: ['knives'], since: '1.1.0', name: 'Smoky Mtn Knife Works', enabled: true, cond: 'new', color: '#5b4636',
+      url: 'https://smkw.com/shop/?search_query={q+}', pattern: '' },
+    { id: 'wmk', cats: ['knives'], since: '1.1.0', name: 'White Mountain Knives', enabled: true, cond: 'new', color: '#35607a',
+      url: 'https://whitemountainknives.com/ssearch/?search_query={q+}', pattern: '' },
+    { id: 'zappos', cats: ['clothing'], since: '1.1.0', name: 'Zappos', enabled: true, cond: 'new', color: '#0a4a7a',
+      url: 'https://www.zappos.com/search?term={q+}', pattern: '/product/(\\d+(?:/color/\\d+)?)' },
+    { id: 'finishline', cats: ['clothing'], since: '1.1.0', name: 'Finish Line', enabled: true, cond: 'new', color: '#1f3fa6',
+      url: 'https://www.finishline.com/search?query={q+}', pattern: '/pdp/[^/]+/(prod\\d+/\\w+/\\w+)' },
+    { id: 'nike', cats: ['clothing'], since: '1.1.0', name: 'Nike', enabled: true, cond: 'new', color: '#d9480f',
+      url: 'https://www.nike.com/w?q={q}', pattern: 'nike\\.com/t/[^/]+/([\\w-]+)',
+      title: ['.product-card__title', '.product-card__subtitle'] },
+    { id: 'adidas', cats: ['clothing'], since: '1.1.0', name: 'adidas', enabled: true, cond: 'new', color: '#2f6f6a',
+      url: 'https://www.adidas.com/us/search?q={q+}', pattern: '/us/[^/]+/([A-Z0-9]{6})\\.html' },
+    { id: 'kohls', cats: ['clothing'], since: '1.1.0', name: "Kohl's", enabled: true, cond: 'new', color: '#7a003c',
+      url: 'https://www.kohls.com/search.jsp?search={q+}', pattern: '/product/prd-(\\w+)/' },
+    { id: 'macys', cats: ['clothing'], since: '1.1.0', name: "Macy's", enabled: true, cond: 'new', color: '#c4122f',
+      url: 'https://www.macys.com/shop/search?keyword={q+}', pattern: '/shop/product/.*[?&]ID=(\\d+)',
+      title: ['.product-brand', '.product-name'] },
+    { id: 'goat', cats: ['clothing'], since: '1.1.0', name: 'GOAT', enabled: true, cond: 'new', color: '#444444',
+      url: 'https://www.goat.com/search?query={q+}', pattern: '' },
+    { id: 'stockx', cats: ['clothing'], since: '1.1.0', name: 'StockX', enabled: true, cond: 'new', color: '#006340',
+      url: 'https://stockx.com/search?s={q+}', pattern: '' },
+    { id: 'poshmark', cats: ['clothing'], since: '1.1.0', name: 'Poshmark', enabled: true, cond: 'used', color: '#822432',
+      url: 'https://poshmark.com/search?query={q}', pattern: '/listing/[^/?]*-([0-9a-f]{24})' },
+    { id: 'grailed', cats: ['clothing'], since: '1.1.0', name: 'Grailed', enabled: true, cond: 'used', color: '#333a56',
+      url: 'https://www.grailed.com/shop?query={q}', pattern: '/listings/(\\d+)' },
+    { id: 'depop', cats: ['clothing'], since: '1.1.0', name: 'Depop', enabled: true, cond: 'used', color: '#c2241c',
+      url: 'https://www.depop.com/search/?q={q+}', pattern: '/products/([\\w-]+)', title: ['img[alt]@alt'] },
+    { id: 'homedepot', cats: ['home'], since: '1.1.0', name: 'Home Depot', enabled: true, cond: 'new', color: '#d9560b',
+      url: 'https://www.homedepot.com/s/{q}', pattern: '/p/[^/]+/(\\d{6,})',
+      title: ['[data-testid="attribute-brandname-inline"]', '[data-testid="attribute-product-label"]'] },
+    { id: 'lowes', cats: ['home'], since: '1.1.0', name: "Lowe's", enabled: true, cond: 'new', color: '#004990',
+      url: 'https://www.lowes.com/search?searchTerm={q+}', pattern: '/pd/[^/]+/(\\d{5,})',
+      title: ['[data-selector="splp-prd-brd-nm"]'], price: '.prdt-actl-pr' },
+    { id: 'eastwood', cats: ['home'], since: '1.1.0', name: 'Eastwood', enabled: true, cond: 'new', color: '#9a1b1e',
+      url: 'https://www.eastwood.com/search?q={q+}', pattern: '' },
+    { id: 'etsy', cats: ['home', 'clothing'], since: '1.1.0', name: 'Etsy', enabled: true, cond: 'new', color: '#d5641c',
+      url: 'https://www.etsy.com/search?q={q+}', pattern: '/listing/(\\d+)' },
   ];
 
   const DEFAULT_SETTINGS = {
@@ -62,24 +133,44 @@ const PF = (() => {
     // v1.0.3: the default went from 4 to 6 sites at once; move people still on the old default.
     if (!s.speedV) { if (s.concurrency === 4) s.concurrency = 6; s.speedV = 1; }
     // add any new built-in sites from updates
+    const byId = new Map(DEFAULT_SITES.map((d) => [d.id, d]));
     const ids = new Set(s.sites.map((x) => x.id));
-    for (const d of DEFAULT_SITES) if (!ids.has(d.id)) s.sites.push(Object.assign({}, d, { enabled: false }));
+    for (const d of DEFAULT_SITES) if (!ids.has(d.id)) s.sites.push(Object.assign({}, d));
+    for (const x of s.sites) {
+      const d = byId.get(x.id);
+      if (!d) { if (!x.cats) x.cats = ['general']; continue; } // a store you added
+      // how a built-in store is grouped and read comes from the add-on, so fixes reach saved settings;
+      // your on/off choice and any address you edited stay
+      for (const k of ['cats', 'since', 'cards', 'key', 'title', 'price', 'seller']) { if (d[k] === undefined) delete x[k]; else x[k] = d[k]; }
+      if (x.url === d.url) x.pattern = d.pattern;
+    }
+    // v1.1.0: groups keep searches short, so these three built-ins are now on by default. Done once.
+    if (!s.groupsV) { for (const x of s.sites) if (['newegg', 'backmarket', 'target'].includes(x.id)) x.enabled = true; s.groupsV = 1; }
     return s;
   }
   const saveSettings = (s) => set({ settings: s });
 
   // ---------- URLs ----------
   function fillUrl(tpl, q) {
-    return tpl.replace(/\{q\+\}/g, encodeURIComponent(q).replace(/%20/g, '+')).replace(/\{q\}/g, encodeURIComponent(q));
+    return tpl.replace(/\{q\+\}/g, encodeURIComponent(q).replace(/%20/g, '+')).replace(/\{q_\}/g, encodeURIComponent(q).replace(/%20/g, '_')).replace(/\{q\}/g, encodeURIComponent(q));
+  }
+
+  /** Is this store part of the picked group? "all" = every store; no group = a watch saved before 1.1.0. */
+  function inCat(site, cat) {
+    if (cat === 'all') return true;
+    if (!cat) return !site.since;
+    const c = site.cats || ['general'];
+    return c.includes(cat) || c.includes('general');
   }
 
   function buildJobs(query, settings, opts = {}) {
     const jobs = [];
     for (const site of settings.sites) {
-      if (!site.enabled) continue;
+      if (!site.enabled || !inCat(site, opts.cat)) continue;
       if (opts.onlySites && !opts.onlySites.includes(site.id)) continue;
       const base = fillUrl(site.url, query);
-      const cfg = { pattern: site.pattern || '', defaultCondition: site.cond || 'new', cutoffText: site.cutoff || '', scroll: true };
+      const cfg = { pattern: site.pattern || '', defaultCondition: site.cond || 'new', cutoffText: site.cutoff || '', scroll: true,
+        cards: site.cards || '', key: site.key || '', title: site.title || null, price: site.price || '', seller: site.seller || '' };
       if (site.id === 'ebay') {
         const price = (opts.min ? `&_udlo=${opts.min}` : '') + (opts.max ? `&_udhi=${opts.max}` : '');
         jobs.push({ site, kind: 'main', url: base + '&_sop=12' + price, cfg });
@@ -200,7 +291,7 @@ const PF = (() => {
           if (job.kind === 'sold') { sold.push(Object.assign(it, { site: job.site.id, sold: true })); continue; }
           const id = job.site.id + ':' + it.key;
           const prev = merged.get(id);
-          const rec = Object.assign({}, prev || {}, it, { id, site: job.site.id, siteName: job.site.name, fetchedAt: now });
+          const rec = Object.assign({}, prev || {}, it, { id, site: job.site.id, siteName: job.site.name, cats: job.site.cats || ['general'], fetchedAt: now });
           if (job.kind === 'newest') rec.newestRank = it.rank;
           else if (prev && prev.newestRank !== undefined) rec.newestRank = prev.newestRank;
           if (job.kind === 'main' || !prev) rec.relRank = Math.min(prev ? prev.relRank ?? 999 : 999, job.kind === 'main' ? it.rank : 999);
@@ -237,12 +328,32 @@ const PF = (() => {
   const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const normQuery = (q) => q.trim().toLowerCase().replace(/\s+/g, ' ');
 
-  function matchesQuery(title, query) {
-    const t = norm(title);
-    return query.toLowerCase().split(/\s+/).map(norm).filter(Boolean).every((tok) => t.includes(tok));
+  // Clothing stores leave these out of titles ("Nike Pegasus 41", not "Nike Pegasus 41 shoes").
+  const IMPLIED = new Set(['shoe', 'shoes', 'sneaker', 'sneakers']);
+
+  function matchesQuery(title, query, it) {
+    // brand stores leave their own name out too, so the store name counts
+    const t = norm((it && it.siteName ? it.siteName + ' ' : '') + title);
+    const clothes = !!it && (it.cats || []).includes('clothing');
+    return query.toLowerCase().split(/\s+/).map(norm).filter(Boolean).every((tok) =>
+      t.includes(tok) || (tok.length > 3 && tok.endsWith('s') && t.includes(tok.slice(0, -1))) || (clothes && IMPLIED.has(tok)));
   }
 
-  function isAccessory(title, query) {
+  // The list above is for cameras and gadgets. A "manual" knife or a "hood" isn't an accessory elsewhere.
+  const KNIFE_EXTRAS = ['scale', 'scales', 'inlay', 'pocket clip', 'replacement', 'sticker', 'decal', 'patch', 'screw', 'screws',
+    'hat', 'shirt', 't-shirt', 'sharpener', 'lanyard', 'bead'];
+  function groupOf(it, cat) {
+    if (cat && cat !== 'all') return cat;
+    const c = it.cats || [];
+    return c.length === 1 && c[0] !== 'general' ? c[0] : 'all';
+  }
+
+  function isAccessory(title, query, group) {
+    if (group === 'clothing' || group === 'home') return false;
+    if (group === 'knives') {
+      const q = query.toLowerCase(), t = title.toLowerCase().split(/\s(?:with|w\/|\+)\s/)[0];
+      return KNIFE_EXTRAS.some((w) => !q.includes(w.replace(/s$/, '')) && new RegExp('\\b' + w.replace(/ /g, '\\s+') + '\\b').test(t));
+    }
     // only look before "with / w/ / + / bundle / kit" so "Camera with 2 batteries" still counts as the camera
     const t = ' ' + title.toLowerCase().split(/\s(?:with|w\/|\+|plus|bundle|kit|includes|incl\.?)\s/)[0] + ' ';
     const q = query.toLowerCase();
@@ -262,11 +373,13 @@ const PF = (() => {
   /** Applies relevance filters (strict match, accessories, price outliers). */
   function relevant(items, query, f) {
     let list = items.filter((it) => it.price > 0);
-    if (f.strict) list = list.filter((it) => matchesQuery(it.title, query));
+    if (f.strict) list = list.filter((it) => matchesQuery(it.title, query, it));
+    if (f.hideSoldOut !== false) list = list.filter((it) => !it.oos || it.sold);
     if (f.hideAccessories) {
-      list = list.filter((it) => !isAccessory(it.title, query));
+      list = list.filter((it) => !isAccessory(it.title, query, groupOf(it, f.cat)));
       const med = median(list.map((x) => x.price));
-      if (med && list.length >= 5) list = list.filter((x) => x.price >= med * 0.3);
+      // clothes and odd items really do range from $10 to $300, so no price cut-off there
+      if (med && list.length >= 5 && !['clothing', 'home'].includes(f.cat)) list = list.filter((x) => x.price >= med * 0.3);
     }
     if (f.min) list = list.filter((x) => x.price >= f.min);
     if (f.max) list = list.filter((x) => x.price <= f.max);
@@ -312,7 +425,7 @@ const PF = (() => {
     return items;
   }
 
-  return { DEFAULT_SITES, DEFAULT_SETTINGS, COND_LABEL, get, set, getSettings, saveSettings, fillUrl, buildJobs, runSearch,
+  return { CATS, inCat, DEFAULT_SITES, DEFAULT_SETTINGS, COND_LABEL, get, set, getSettings, saveSettings, fillUrl, buildJobs, runSearch,
     relevant, soldStats, median, total, markSeen, normQuery, matchesQuery, isAccessory };
 })();
 

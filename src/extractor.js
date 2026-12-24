@@ -27,7 +27,7 @@ function PF_extract(cfg) {
   // "text-uppercase" no longer count as "per" / "old" (1.0.7).
   const BAD_CLASS_WORDS = new Set(['was', 'strike', 'striked', 'strikethrough', 'struck', 'orig', 'original', 'old', 'compare', 'compareat',
     'msrp', 'ship', 'shipping', 'unit', 'per', 'save', 'saving', 'savings', 'discount', 'coupon', 'installment', 'installments', 'monthly',
-    'demoted', 'listprice', 'regprice', 'regularprice', 'wasprice', 'oldprice', 'origprice', 'originalprice', 'strikeprice']);
+    'demoted', 'rrp', 'srp', 'listprice', 'regprice', 'regularprice', 'wasprice', 'oldprice', 'origprice', 'originalprice', 'strikeprice']);
   const badPriceClass = (cls) => {
     const w = cls.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     for (let i = 0; i < w.length; i++) {
@@ -58,7 +58,12 @@ function PF_extract(cfg) {
     const [, css, attr] = sel.match(/^(.*?)(?:@([\w-]+))?$/);
     try {
       const el = card.matches(css) ? card : card.querySelector(css);
-      return el ? clean(attr ? el.getAttribute(attr) : txt(el)) : '';
+      if (!el) return '';
+      if (attr) return clean(el.getAttribute(attr));
+      // join the pieces with spaces, so <b>Brand</b><span>Name</span> doesn't become "BrandName"
+      const parts = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) parts.push(w.currentNode.nodeValue);
+      return clean(parts.join(' '));
     } catch (e) { return ''; }
   };
   const MONTHLY_RE = /\$\s?[\d.,]+\s*(?:\/|per|a)\s*mo(?:nth)?\b/i; // "$29.17/mo" is not the price
@@ -84,20 +89,22 @@ function PF_extract(cfg) {
     const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
-      const t = node.nodeValue;
-      if (!/\$\s?\d/.test(t)) continue;
       const el = node.parentElement;
+      let t = node.nodeValue;
+      if (el && /^\s*\$\s*$/.test(t)) { // "$" on its own: the number is in a neighbouring element (Home Depot, Lowe's, Finish Line)
+        t = clean(txt(el));
+        if (!/\d/.test(t)) t = clean(txt(el.parentElement || el));
+        if (t.length > 40) continue;
+      }
+      if (!/\$\s?\d/.test(t)) continue;
       if (!el || isStruck(el)) continue;
       const context = clean(txt(el.parentElement || el)).slice(0, 80);
-      if (/^(was|list|reg\.?|msrp|save|you save)\b/i.test(context)) continue;
+      if (/^(was|list|reg\.?|msrp|save|you save|versus|previous price|original price)\b/i.test(context)) continue;
       if (/(shipping|delivery)\b/i.test(t) && /\+/.test(t)) continue;
       if (MONTHLY_RE.test(t)) continue;
       const m = t.match(PRICE_RE);
       if (m) return { value: toNum(m), text: m[0] };
     }
-    // 3) "$", dollars and cents each in their own element (Home Depot, Lowe's)
-    const split = clean(txt(card)).match(/\$\s\d[\d,]*(?:\s?\.\s?\d{2})?/);
-    if (split) { const m = split[0].match(PRICE_RE); if (m) return { value: toNum(m), text: m[0] }; }
     return null;
   }
 
@@ -247,7 +254,7 @@ function PF_extract(cfg) {
     const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
     let node, seen = 0;
     while ((node = walker.nextNode()) && seen < 3000) {
-      if (!/\$\s?\d/.test(node.nodeValue)) continue;
+      if (!/\$\s?\d|^\s*\$\s*$/.test(node.nodeValue)) continue; // "$12", or a "$" on its own
       seen++;
       let el = node.parentElement;
       for (let i = 0; el && el !== body && i < 12; i++, el = el.parentElement) {
