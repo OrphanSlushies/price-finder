@@ -98,10 +98,7 @@
   function filtered() {
     let list = PF.relevant(state.items, state.query, state.f);
     list = list.filter((x) => !state.hidden.has(x.id));
-    list = list.filter((x) => state.f.conditions.includes(x.condition));
-    if (state.f.type === 'auction') list = list.filter((x) => x.bids !== undefined);
-    if (state.f.type === 'bin') list = list.filter((x) => x.bids === undefined);
-    if (state.f.site) list = list.filter((x) => x.site === state.f.site);
+    list = list.filter((x) => state.f.conditions.includes(x.condition) && PF.matchesFilters(x, state.f));
     const stats = soldStats();
     const med = stats && stats.median;
     const sorters = {
@@ -241,18 +238,20 @@
   }
   async function toggleWatch() {
     if (!state.query) return toast('Search for something first');
-    let w = await getWatches();
-    const i = w.findIndex((x) => PF.normQuery(x.query) === PF.normQuery(state.query));
-    if (i >= 0) { w.splice(i, 1); toast('Stopped watching'); }
+    const same = (x) => PF.normQuery(x.query) === PF.normQuery(state.query);
+    if ((await getWatches()).some(same)) {
+      await PF.editWatches((w) => { const i = w.findIndex(same); if (i >= 0) w.splice(i, 1); });
+      toast('Stopped watching');
+    }
     else {
       const list = filtered();
       const low = list.length ? Math.min(...list.map(tot)) : null;
       const target = prompt(`Notify me when a new "${state.query}" listing is at or under this price (leave blank for any new listing):`, low ? Math.floor(low) : '');
       if (target === null) return;
-      w.push({ id: Date.now(), query: state.query, target: parseFloat(target) || null, filters: Object.assign({}, state.f), lastLow: low, lastRun: Date.now(), created: Date.now() });
+      const added = { id: Date.now(), query: state.query, target: parseFloat(target) || null, filters: Object.assign({}, state.f), lastLow: low, lastRun: Date.now(), created: Date.now() };
+      await PF.editWatches((w) => { w.push(added); });
       toast(settings.watchHours ? `Watching — checked every ${settings.watchHours}h while your browser is open` : 'Watching — turn on background checks in Settings');
     }
-    await PF.set({ watches: w });
     updateWatchBtn(); renderWatches();
   }
   async function renderWatches() {
@@ -393,7 +392,7 @@
 
     $('#watchBtn').addEventListener('click', toggleWatch);
     $('#watchesBtn').addEventListener('click', async () => {
-      const w = await getWatches(); w.forEach((x) => (x.unseen = 0)); await PF.set({ watches: w });
+      await PF.editWatches((w) => w.forEach((x) => (x.unseen = 0)));
       renderWatches(); updateWatchBtn(); openDrawer('watches');
     });
     $('#settingsBtn').addEventListener('click', () => { renderSites(); fillOptions(); openDrawer('settings'); });
@@ -404,14 +403,18 @@
     $('#watchList').addEventListener('click', async (e) => {
       const row = e.target.closest('.watch'); if (!row) return;
       const w = await getWatches(); const i = w.findIndex((x) => String(x.id) === row.dataset.id);
-      if (e.target.closest('[data-del]')) { w.splice(i, 1); await PF.set({ watches: w }); renderWatches(); updateWatchBtn(); }
+      if (i < 0) return renderWatches();
+      if (e.target.closest('[data-del]')) {
+        await PF.editWatches((list) => { const k = list.findIndex((x) => String(x.id) === row.dataset.id); if (k >= 0) list.splice(k, 1); });
+        renderWatches(); updateWatchBtn(); return;
+      }
       if (e.target.closest('[data-open-watch]') || e.target.closest('.q')) { closeDrawers(); state.f.cat = (w[i].filters && w[i].filters.cat) || 'all'; renderCats(); search(w[i].query); }
     });
     $('#watchList').addEventListener('change', async (e) => {
       if (!e.target.matches('[data-target]')) return;
-      const row = e.target.closest('.watch'); const w = await getWatches();
-      const x = w.find((y) => String(y.id) === row.dataset.id); x.target = parseFloat(e.target.value) || null;
-      await PF.set({ watches: w }); toast('Target saved');
+      const row = e.target.closest('.watch'), target = parseFloat(e.target.value) || null;
+      await PF.editWatches((w) => { const x = w.find((y) => String(y.id) === row.dataset.id); if (x) x.target = target; });
+      toast('Target saved');
     });
     $('#checkNowBtn').addEventListener('click', async () => {
       toast('Checking watched searches… this can take a minute', 4000);
@@ -455,7 +458,7 @@
     });
     $('#clearHistBtn').addEventListener('click', async () => {
       if (!confirm('Clear recent searches, hidden listings and “new to you” history? Watches and sites are kept.')) return;
-      await PF.set({ recent: [], hidden: {}, seen: {} }); renderRecent([]); toast('History cleared');
+      await PF.set({ recent: [], hidden: {}, seen: {}, seenUsed: {} }); renderRecent([]); toast('History cleared');
     });
     $('#exportBtn').addEventListener('click', async () => {
       const data = await new Promise((r) => chrome.storage.local.get(null, r));

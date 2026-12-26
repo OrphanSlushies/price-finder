@@ -28,10 +28,14 @@ function PF_extract(cfg) {
   const BAD_CLASS_WORDS = new Set(['was', 'strike', 'striked', 'strikethrough', 'struck', 'orig', 'original', 'old', 'compare', 'compareat',
     'msrp', 'ship', 'shipping', 'unit', 'per', 'save', 'saving', 'savings', 'discount', 'coupon', 'installment', 'installments', 'monthly',
     'demoted', 'rrp', 'srp', 'listprice', 'regprice', 'regularprice', 'wasprice', 'oldprice', 'origprice', 'originalprice', 'strikeprice']);
+  // "discount-price" can be the amount you save or the sale price you pay. Such a price is only used when the
+  // listing shows no other one (1.1.1).
+  const UNSURE_CLASS_WORDS = new Set(['save', 'discount']);
+  let allowUnsure = false;
   const badPriceClass = (cls) => {
     const w = cls.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     for (let i = 0; i < w.length; i++) {
-      if (BAD_CLASS_WORDS.has(w[i])) return true;
+      if (BAD_CLASS_WORDS.has(w[i]) && !(allowUnsure && UNSURE_CLASS_WORDS.has(w[i]))) return true;
       if ((w[i] === 'list' || w[i] === 'reg' || w[i] === 'regular') && w[i + 1] === 'price') return true;
     }
     return false;
@@ -72,13 +76,8 @@ function PF_extract(cfg) {
   const holdsOldPrice = (el) => [...el.querySelectorAll('*')].some((x) =>
     (/^(S|DEL|STRIKE)$/.test(x.tagName) || badPriceClass(typeof x.className === 'string' ? x.className : '')) && PRICE_RE.test(x.textContent || ''));
 
-  function findPrice(card) {
-    // 0) the store config says where the price is
-    if (cfg.price) {
-      const m = read(card, cfg.price).match(PRICE_RE);
-      if (m) return { value: toNum(m), text: m[0] };
-    }
-    // 1) elements whose class mentions price
+  // Elements whose class mentions price.
+  function priceFromClass(card) {
     let els = [];
     try { els = [...card.querySelectorAll('[class*="price" i], [data-testid*="price" i], [itemprop="price"]')]; } catch (e) {}
     for (const el of els) {
@@ -86,9 +85,22 @@ function PF_extract(cfg) {
       const t = clean(txt(el));
       if (t.length > 60) continue;
       if (/^(was|list|reg|msrp|save|original)/i.test(t) || MONTHLY_RE.test(t)) continue;
+      if (allowUnsure && /\b(?:saved?|savings?|off|discount|coupon)\b/i.test(t)) continue; // "$30 off"
       const m = t.match(PRICE_RE);
       if (m) return { value: toNum(m), text: m[0] };
     }
+    return null;
+  }
+
+  function findPrice(card) {
+    // 0) the store config says where the price is
+    if (cfg.price) {
+      const m = read(card, cfg.price).match(PRICE_RE);
+      if (m) return { value: toNum(m), text: m[0] };
+    }
+    // 1) elements whose class mentions price
+    const byClass = priceFromClass(card);
+    if (byClass) return byClass;
     // 2) any text node with a $ amount, skipping struck-through / "was" prices
     const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
     let node;
@@ -109,7 +121,9 @@ function PF_extract(cfg) {
       const m = t.match(PRICE_RE);
       if (m) return { value: toNum(m), text: m[0] };
     }
-    return null;
+    // 3) nothing else: a price in a "discount" or "save" box is the sale price
+    allowUnsure = true;
+    try { return priceFromClass(card); } finally { allowUnsure = false; }
   }
 
   function findImage(card) {
@@ -161,6 +175,9 @@ function PF_extract(cfg) {
     return img ? pick([img.getAttribute('alt')]) : '';
   }
 
+  // "New" as in brand new, not as in New Balance, New York or a "New listing" badge.
+  const NOT_NEW = /\bnew[\s-]+(?:balance|york(?:er|ers)?|jersey|england|orleans|mexico|zealand|hampshire|haven|delhi|era|order|edition|age|wave|world|vegas|horizons?|leaf|super|(?:nintendo )?[23]ds|listings?|arrivals?|markdowns?|low(?:er)? price|price)\b/g;
+
   function details(card, title) {
     const t = clean(txt(card));
     const low = (title + ' ' + t).toLowerCase();
@@ -184,11 +201,11 @@ function PF_extract(cfg) {
     if (cfg.seller) { const s = read(card, cfg.seller); if (s) d.seller = s.slice(0, 60); }
     if (/(?<!almost )\b(?:out of stock|sold out|notify me|email me when)\b/i.test(t) || /^sold$/im.test(txt(card))) d.oos = true;
     let cond = null;
-    if (/for parts|parts only|not working|as-is|as is\b/.test(low)) cond = 'parts';
+    if (/for parts|parts only|not working|\bas[- ]is\b/.test(low)) cond = 'parts';
     else if (/open[- ]box/.test(low)) cond = 'openbox';
     else if (/refurb|renewed|remanufactured/.test(low)) cond = 'refurb';
     else if (/pre-owned|preowned|\bused\b|like new|excellent condition|good condition|very good|second ?hand/.test(low) || (cfg.defaultCondition !== 'new' && /\bmint\b/.test(low))) cond = 'used'; // new clothes come in the color mint
-    else if (/brand new|\bnew\b|sealed/.test(low)) cond = 'new';
+    else if (/\bnew\b|sealed/.test(low.replace(NOT_NEW, ' '))) cond = 'new';
     d.condition = cond || cfg.defaultCondition || 'new';
     d.cardText = t.slice(0, 400);
     return d;

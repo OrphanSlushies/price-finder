@@ -1,4 +1,4 @@
-PRICE FINDER v1.1.0 — Firefox and Chrome
+PRICE FINDER v1.1.1 — Firefox and Chrome
 ========================================
 
 FIREFOX (from addons.mozilla.org)

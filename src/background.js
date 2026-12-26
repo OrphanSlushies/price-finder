@@ -11,7 +11,8 @@ async function openApp(query) {
   // Filter by hand: Firefox does not accept moz-extension:// URLs as a tabs.query match pattern.
   const tabs = (await chrome.tabs.query({})).filter((t) => t.url && t.url.startsWith(APP));
   if (tabs.length) {
-    await chrome.tabs.update(tabs[0].id, { active: true, url });
+    // no search asked for: only bring the app to the front, so results on screen stay
+    await chrome.tabs.update(tabs[0].id, query ? { active: true, url } : { active: true });
     await chrome.windows.update(tabs[0].windowId, { focused: true });
   } else {
     await chrome.tabs.create({ url });
@@ -78,6 +79,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
 
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'watch') checkWatches(); });
 
+const findWatch = async (id) => ((await PF.get('watches')) || []).find((x) => x.id === id);
+
 let running = false;
 async function checkWatches() {
   if (running) return { busy: true };
@@ -86,12 +89,21 @@ async function checkWatches() {
     const watches = (await PF.get('watches')) || [];
     if (!watches.length) return { checked: 0 };
     const settings = await PF.getSettings();
-    for (const w of watches) {
+    let checked = 0;
+    for (const { id } of watches) {
+      // read it again: earlier searches took a while, and you may have changed or removed it since
+      const w = await findWatch(id);
+      if (!w) continue;
       const f = w.filters || { strict: true, hideAccessories: true };
       const res = await PF.runSearch(w.query, settings, { skipSold: true, min: f.min, max: f.max, cat: f.cat });
       let items = PF.relevant(res.items, w.query, f);
-      if (f.conditions && f.conditions.length) items = items.filter((x) => f.conditions.includes(x.condition));
+      const hidden = new Set(((await PF.get('hidden')) || {})[PF.normQuery(w.query)] || []);
+      items = items.filter((x) => PF.matchesFilters(x, f) && !hidden.has(x.id));
       items = await PF.markSeen(w.query, items);
+      // the search took a while too: use the target price as it is now, and stay quiet if the watch is gone
+      const latest = await findWatch(id);
+      if (!latest) continue;
+      w.target = latest.target;
       const tot = (x) => PF.total(x, settings.includeShipping);
       const newOnes = items.filter((x) => x.isNew);
       const low = items.length ? Math.min(...items.map(tot)) : null;
@@ -112,13 +124,17 @@ async function checkWatches() {
           priority: 1,
         });
       }
-      w.lastRun = Date.now();
-      w.lastLow = low ?? w.lastLow;
-      w.lastCount = items.length;
-      w.unseen = (w.unseen || 0) + hits.length;
+      await PF.editWatches((list) => {
+        const x = list.find((y) => y.id === id);
+        if (!x) return;
+        x.lastRun = Date.now();
+        x.lastLow = low ?? x.lastLow;
+        x.lastCount = items.length;
+        x.unseen = (x.unseen || 0) + hits.length;
+      });
+      checked++;
     }
-    await PF.set({ watches });
-    return { checked: watches.length };
+    return { checked };
   } finally {
     running = false;
   }

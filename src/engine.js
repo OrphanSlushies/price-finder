@@ -126,6 +126,17 @@ const PF = (() => {
   const get = (k) => new Promise((r) => chrome.storage.local.get(k, (v) => r(v[k])));
   const set = (obj) => new Promise((r) => chrome.storage.local.set(obj, r));
 
+  // The app page and the background check both change these lists. Waiting for each other, and always starting
+  // from what is stored right now, keeps one from undoing the other's change (1.1.1).
+  const locked = (name, fn) => (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('pf-' + name, fn) : fn());
+  /** Change the watched searches: fn gets the current list and changes it in place. Returns the list. */
+  const editWatches = (fn) => locked('watches', async () => {
+    const watches = (await get('watches')) || [];
+    fn(watches);
+    await set({ watches });
+    return watches;
+  });
+
   async function getSettings() {
     const s = Object.assign({}, DEFAULT_SETTINGS, (await get('settings')) || {});
     // v1.0.3: the default went from 4 to 6 sites at once; move people still on the old default.
@@ -384,6 +395,14 @@ const PF = (() => {
     return list;
   }
 
+  /** The buttons above the results: conditions, auction / buy now, and a single store. */
+  function matchesFilters(it, f) {
+    if (f.conditions && f.conditions.length && !f.conditions.includes(it.condition)) return false;
+    if (f.type === 'auction' && it.bids === undefined) return false;
+    if (f.type === 'bin' && it.bids !== undefined) return false;
+    return !f.site || it.site === f.site;
+  }
+
   function soldStats(sold, query, f) {
     const list = relevant(sold, query, Object.assign({}, f, { min: f.min, max: f.max }));
     const prices = list.map((x) => total(x, true));
@@ -394,7 +413,9 @@ const PF = (() => {
   }
 
   // ---------- seen-history (for "new since last time" and price drops) ----------
-  async function markSeen(query, items) {
+  const MAX_LISTINGS = 2500, MAX_SEARCHES = 60;
+  const markSeen = (query, items) => locked('seen', () => markSeenNow(query, items));
+  async function markSeenNow(query, items) {
     const nq = normQuery(query);
     const all = (await get('seen')) || {};
     const prev = all[nq] || {};
@@ -412,19 +433,28 @@ const PF = (() => {
         it.lowestSeen = next[it.id].lo;
       }
     }
-    // cap history size per query
-    const keys = Object.keys(next);
-    if (keys.length > 2500) keys.sort((a, b) => next[a].f - next[b].f).slice(0, keys.length - 2500).forEach((k) => delete next[k]);
+    // cap history size per query: forget the oldest listings, but never one that is still for sale
+    const extra = Object.keys(next).length - MAX_LISTINGS;
+    if (extra > 0) {
+      const current = new Set(items.map((it) => it.id));
+      Object.keys(next).filter((k) => !current.has(k)).sort((a, b) => next[a].f - next[b].f).slice(0, extra).forEach((k) => delete next[k]);
+    }
     all[nq] = next;
-    // cap number of queries remembered
-    const qs = Object.keys(all);
-    if (qs.length > 60) qs.slice(0, qs.length - 60).forEach((k) => delete all[k]);
-    await set({ seen: all });
+    // cap number of queries remembered: forget the ones not searched for longest, but never a watched one
+    const used = (await get('seenUsed')) || {};
+    used[nq] = now;
+    const watched = new Set(((await get('watches')) || []).map((w) => normQuery(w.query)));
+    const over = Object.keys(all).length - MAX_SEARCHES;
+    if (over > 0) {
+      Object.keys(all).filter((k) => k !== nq && !watched.has(k)).sort((a, b) => (used[a] || 0) - (used[b] || 0)).slice(0, over).forEach((k) => delete all[k]);
+    }
+    for (const k of Object.keys(used)) if (!all[k]) delete used[k];
+    await set({ seen: all, seenUsed: used });
     return items;
   }
 
-  return { CATS, inCat, DEFAULT_SITES, DEFAULT_SETTINGS, COND_LABEL, get, set, getSettings, saveSettings, fillUrl, buildJobs, runSearch,
-    relevant, soldStats, median, total, markSeen, normQuery, matchesQuery, isAccessory };
+  return { CATS, inCat, DEFAULT_SITES, DEFAULT_SETTINGS, COND_LABEL, get, set, editWatches, getSettings, saveSettings, fillUrl, buildJobs, runSearch,
+    relevant, matchesFilters, soldStats, median, total, markSeen, normQuery, matchesQuery, isAccessory };
 })();
 
 if (typeof module !== 'undefined') module.exports = { PF };
